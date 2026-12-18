@@ -11,14 +11,20 @@ jobs:
       - name: Build image
         run: docker build -t app .
 
+      - name: Create test pages
+        run: |
+          mkdir -p ci-www/sub
+          echo '<h1>munin smoke test</h1>' > ci-www/index.html
+          echo '<p>sub page</p>' > ci-www/sub/index.html
+
       - name: Start container
-        run: docker run -d -p 9292:9292 app bundle exec rackup -o 0.0.0.0
+        run: docker run -d -p 9292:9292 -v "$PWD/ci-www:/usr/src/app/www:ro" app
 
       - name: Wait for container
         run: |
           for i in $(seq 1 15); do
             STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:9292/ || true)
-            if [ "$STATUS" = "200" ] || [ "$STATUS" = "404" ]; then
+            if [ "$STATUS" = "200" ]; then
               echo "Ready (HTTP $STATUS)"
               exit 0
             fi
@@ -30,6 +36,16 @@ jobs:
 
       - name: Smoke test
         run: |
-          STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:9292/)
-          echo "HTTP $STATUS"
-          [ "$STATUS" = "200" ] || [ "$STATUS" = "404" ]
+          set -x
+          curl -sf http://localhost:9292/ | grep -q 'munin smoke test'
+          curl -sf http://localhost:9292/sub/ | grep -q 'sub page'
+          [ "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:9292/missing.html)" = "404" ]
+          curl -s -D - -o /dev/null http://localhost:9292/ | grep -qi '^cache-control: public, max-age=3600'
+          LM=$(curl -s -D - -o /dev/null http://localhost:9292/ | grep -i '^last-modified:' | cut -d' ' -f2- | tr -d '\r')
+          [ -n "$LM" ]
+          [ "$(curl -s -o /dev/null -w '%{http_code}' -H "If-Modified-Since: $LM" http://localhost:9292/)" = "304" ]
+          curl -s -D - -o /dev/null -H 'Accept-Encoding: gzip' http://localhost:9292/ | grep -qi '^content-encoding: gzip'
+
+      - name: Container logs
+        if: always()
+        run: docker logs $(docker ps -lq) || true
