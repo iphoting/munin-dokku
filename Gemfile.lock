@@ -4,14 +4,11 @@ GEM
     nio4r (2.7.5)
     puma (8.2.0)
       nio4r (~> 2.0)
-    rack (2.2.26)
+    rack (3.2.9)
     rack-ssl-enforcer (0.2.9)
     rack-timeout (0.7.0)
-    rackstaticapp (0.1.0)
-      rack (~> 2.0)
-      vienna (~> 0.4.0)
-    vienna (0.4.2)
-      rack (~> 2.0)
+    rackup (2.3.1)
+      rack (>= 3)
 
 PLATFORMS
   aarch64-linux
@@ -22,10 +19,10 @@ PLATFORMS
 
 DEPENDENCIES
   puma
-  rack
+  rack (~> 3.2)
   rack-ssl-enforcer
   rack-timeout
-  rackstaticapp
+  rackup
 
 RUBY VERSION
    ruby 3.4.9p0

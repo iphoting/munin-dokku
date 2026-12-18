@@ -29,4 +29,4 @@ RUN mkdir -p www
 ENV BUNDLER_WITHOUT="development test"
 ENV BUNDLE_DEPLOYMENT="true"
 
-CMD ["bundle", "exec", "rackup"]
+CMD ["bundle", "exec", "rackup", "-E", "deployment"]
