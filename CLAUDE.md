@@ -11,11 +11,11 @@ from the `www/` directory with SSL enforcement, caching headers, and gzip compre
 
 | Layer | Technology |
 |---|---|
-| Ruby version | 3.4.9 (see `.ruby-version`) |
+| Ruby version | 3.4.13 (see `.ruby-version`) |
 | Web framework | Rack (via `config.ru`) |
 | Server | Puma (via `rackup`, see Procfile) |
 | Static serving | `Rack::Static` in `config.ru` (serves `www/`) |
-| Container base | `ruby:3.4.9-slim` (Debian) |
+| Container base | `ruby:3.4.13-slim` (Debian) |
 
 ---
 

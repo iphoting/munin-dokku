@@ -25,7 +25,7 @@ DEPENDENCIES
   rackup
 
 RUBY VERSION
-   ruby 3.4.9p0
+   ruby 3.4.13p0
 
 BUNDLED WITH
    2.4.19
