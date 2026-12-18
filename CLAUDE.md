@@ -13,9 +13,8 @@ from the `www/` directory with SSL enforcement, caching headers, and gzip compre
 |---|---|
 | Ruby version | 3.4.9 (see `.ruby-version`) |
 | Web framework | Rack (via `config.ru`) |
-| Production server | iodine (via Procfile) |
-| Development server | WEBrick (via `rackup`) |
-| Static serving | rackstaticapp (serves `www/`) |
+| Server | Puma (via `rackup`, see Procfile) |
+| Static serving | `Rack::Static` in `config.ru` (serves `www/`) |
 | Container base | `ruby:3.4.9-slim` (Debian) |
 
 ---
@@ -31,7 +30,7 @@ munin-dokku/
 ├── Dockerfile            # Multi-stage Docker build
 ├── Gemfile               # Ruby gem dependencies
 ├── Gemfile.lock          # Locked gem versions
-├── Procfile              # Dokku process definition (iodine)
+├── Procfile              # Dokku process definition (rackup + puma)
 ├── .ruby-version         # Pinned Ruby version
 ├── .dockerignore         # Docker build context exclusions
 └── www/                  # Static files served (Munin output; not in repo)
@@ -48,7 +47,8 @@ munin-dokku/
 - `Rack::ETag` — adds ETag headers for client-side caching
 - `Rack::ContentLength` — sets Content-Length automatically
 - `Rack::Deflater` — gzip compression for responses
-- `RackStaticApp::Application` — serves files from the `www/` directory
+- `Rack::Static` — serves files from the `www/` directory (`index.html` for paths ending in `/`, one-hour `cache-control`)
+- A final handler returns `www/404.html` (or `Not Found`) with status 404
 
 ---
 
@@ -63,7 +63,7 @@ bundle install
 ### Run locally
 
 ```bash
-bundle exec rackup          # WEBrick on port 9292 (development)
+bundle exec rackup          # Puma on port 9292 (development)
 ```
 
 Verify: `curl -o /dev/null -w "%{http_code}" http://localhost:9292/` should return `200` or `404`.
@@ -88,7 +88,7 @@ The Dockerfile uses a **multi-stage build**:
 **`docker.yml`** — runs on every push and pull request:
 - Builds Docker image
 - Starts container on port 9292
-- Polls until ready (HTTP 200 or 404), then asserts a non-5xx response
+- Mounts test pages into `www/`, polls until ready, then checks pages, 404, cache headers, 304 and gzip
 
 **`dokku.yaml`** — runs on pushes to `master` or `dokku`/`dokku**` branches:
 - Deploys to Dokku server: `ssh://dokku@c.iphoting.cc:3022/munin`
@@ -143,7 +143,8 @@ Examples: chore(deps): bump rack to 3.x, ci: add smoke test timeout
 - The `www/` directory is **not in the repository** — it is populated externally with Munin
   HTML output (e.g. via a volume mount or rsync from the Munin host).
 - The Dockerfile creates an empty `www/` directory so the container starts without error.
-- The `Procfile` runs iodine in production: `web: bundle exec iodine -p ${PORT}`.
-  Dokku sets `$PORT` automatically.
+- The `Procfile` runs Puma via rackup in production: `web: bundle exec rackup -E deployment -p ${PORT}`.
+  Dokku sets `$PORT` automatically. `-E deployment` keeps the environment the app always ran in
+  (rack 3 no longer reads options from a `#\` line in `config.ru`).
 - Ruby version must match `.ruby-version` exactly. Use `rbenv` or `rvm` locally.
-- The smoke test CI accepts HTTP 200 or 404 (not 5xx) since `www/` is empty in CI.
+- The smoke test CI mounts a small test `www/` and checks pages, 404s, caching headers, 304s and gzip.
