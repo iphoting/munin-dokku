@@ -1,8 +1,8 @@
 GEM
   remote: https://rubygems.org/
   specs:
-    nio4r (2.7.5)
-    puma (8.2.0)
+    nio4r (2.8.1)
+    puma (8.2.1)
       nio4r (~> 2.0)
     rack (3.2.9)
     rack-ssl-enforcer (0.2.9)
